@@ -1266,7 +1266,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get paymentsExplainerBody =>
-      'Betalningar grupperas efter hur de påverkar ditt finansierade saldo. Återbetalningar minskar det, finansiering från Chancen ökar det, medan avgifter och påföljder inte ändrar kapitalbeloppet.';
+      'Finansiering från Chancen ökar ditt finansierade saldo. Återbetalningar och betalningar som bidragsavgifter och avhoppsavgifter minskar det. Administrationsavgifter, ansökningsavgifter, depositioner och påföljder lämnar det oförändrat. För övriga betalningar är påverkan på saldot inte klassificerad.';
 
   @override
   String get paymentsBalanceReductionSection => 'Minskar ditt saldo';

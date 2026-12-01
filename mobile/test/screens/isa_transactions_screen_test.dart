@@ -106,7 +106,34 @@ void main() {
 
     expect(find.text('How payments are grouped'), findsOneWidget);
     expect(
-      find.textContaining('Payments are grouped by how they affect'),
+      find.textContaining('contribution fees and drop-out fees reduce it'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('deposits, and penalties leave it unchanged'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('shows the recorded type of an unclassified payment',
+      (tester) async {
+    await tester.pumpWidget(subject(const [
+      IsaTransaction(
+        paymentType: 'Adjustment',
+        amount: 500,
+        currency: 'KES',
+        paymentDate: '2026-10-03',
+      ),
+    ]));
+
+    expect(find.text('OTHER PAYMENTS'), findsOneWidget);
+    await tester.tap(find.text('Other payment'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Payment type'), findsOneWidget);
+    expect(find.text('Adjustment'), findsOneWidget);
+    expect(
+      find.text('This payment has not yet been assigned to a primary category.'),
       findsOneWidget,
     );
   });

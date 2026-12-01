@@ -243,13 +243,14 @@ List<Widget> _section(
 Future<void> _showPaymentsExplainer(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
+    isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
     builder: (context) {
       final l = AppLocalizations.of(context);
       final palette = SureColors.of(context).palette;
 
-      return Padding(
+      return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           SureSpacing.xl,
           0,
@@ -385,6 +386,8 @@ Future<void> _showPaymentDetails(
     builder: (context) {
       final l = AppLocalizations.of(context);
       final palette = SureColors.of(context).palette;
+      final recordedType = transaction.paymentType.trim();
+      final isUnclassified = transaction.category == IsaPaymentCategory.other;
 
       return SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
@@ -441,7 +444,12 @@ Future<void> _showPaymentDetails(
               children: [
                 SureListRow(
                   title: l.paymentsDetailRecordedType,
-                  trailing: Text(_paymentTitle(context, transaction)),
+                  subtitle: isUnclassified
+                      ? (recordedType.isEmpty ? l.paymentsUnknownValue : recordedType)
+                      : null,
+                  trailing: isUnclassified
+                      ? null
+                      : Text(_paymentTitle(context, transaction)),
                 ),
                 SureListRow(
                   title: l.paymentsDetailDate,

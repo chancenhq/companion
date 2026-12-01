@@ -1252,7 +1252,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paymentsExplainerBody =>
-      'Payments are grouped by how they affect your financed balance. Repayments reduce it, Chancen funding increases it, while fees and penalties do not change the principal.';
+      'Chancen funding increases your financed balance. Repayments and payments such as contribution fees and drop-out fees reduce it. Administration fees, application fees, deposits, and penalties leave it unchanged. Other payments have an unclassified balance effect.';
 
   @override
   String get paymentsBalanceReductionSection => 'Reduces your balance';

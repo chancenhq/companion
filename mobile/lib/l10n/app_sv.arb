@@ -365,7 +365,7 @@
   "cashFlowTransactionsLoadFailed": "Kunde inte läsa in transaktioner",
   "paymentsExplainerTitle": "Så grupperas betalningar",
   "paymentsExplainerAction": "Så fungerar betalningsgrupperna",
-  "paymentsExplainerBody": "Betalningar grupperas efter hur de påverkar ditt finansierade saldo. Återbetalningar minskar det, finansiering från Chancen ökar det, medan avgifter och påföljder inte ändrar kapitalbeloppet.",
+  "paymentsExplainerBody": "Finansiering från Chancen ökar ditt finansierade saldo. Återbetalningar och betalningar som bidragsavgifter och avhoppsavgifter minskar det. Administrationsavgifter, ansökningsavgifter, depositioner och påföljder lämnar det oförändrat. För övriga betalningar är påverkan på saldot inte klassificerad.",
   "paymentsBalanceReductionSection": "Minskar ditt saldo",
   "paymentsChancenFundingSection": "Betalat av Chancen",
   "paymentsFeesSection": "Avgifter",
