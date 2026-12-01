@@ -43,6 +43,7 @@ void main() {
         'Contribution Fee',
         'Drop-out Fee',
         'Repayment',
+        'Repayment Fee',
         'Write-Off Collection Payment',
       ]) {
         final txn = IsaTransaction.fromJson({'payment_type': type});

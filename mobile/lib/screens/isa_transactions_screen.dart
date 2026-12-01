@@ -522,7 +522,7 @@ String _paymentTitle(BuildContext context, IsaTransaction transaction) {
     'commitment payment' => l.paymentsItemCommitmentPayment,
     'contribution fee' => l.paymentsItemContributionPayment,
     'drop out fee' => l.paymentsItemDropoutPayment,
-    'repayment' => l.paymentsItemRepayment,
+    'repayment' || 'repayment fee' => l.paymentsItemRepayment,
     'write off collection payment' => l.paymentsItemCollectionPayment,
     _ => l.paymentsOtherItem,
   };

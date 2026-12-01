@@ -27,7 +27,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(subject(const [
       IsaTransaction(
-        paymentType: 'repayment',
+        paymentType: 'Repayment Fee',
         amount: 2500,
         currency: 'KES',
         paymentDate: '2026-10-03',
@@ -61,6 +61,7 @@ void main() {
     expect(find.text('PAID BY CHANCEN'), findsOneWidget);
     expect(find.text('REDUCES YOUR BALANCE'), findsOneWidget);
     expect(find.text('DOES NOT REDUCE YOUR BALANCE'), findsOneWidget);
+    expect(find.text('OTHER PAYMENTS'), findsNothing);
     expect(find.text('Repayment'), findsOneWidget);
     expect(find.text('Commitment payment'), findsOneWidget);
     expect(find.text('Chancen Financed'), findsOneWidget);

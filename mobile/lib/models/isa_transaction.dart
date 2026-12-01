@@ -43,6 +43,7 @@ class IsaTransaction {
     'contribution fee': IsaPaymentCategory.balanceReduction,
     'drop out fee': IsaPaymentCategory.balanceReduction,
     'repayment': IsaPaymentCategory.balanceReduction,
+    'repayment fee': IsaPaymentCategory.balanceReduction,
     'write off collection payment': IsaPaymentCategory.balanceReduction,
     'pei payment': IsaPaymentCategory.chancenFunding,
     'admin fee': IsaPaymentCategory.noPrincipalEffect,
