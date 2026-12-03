@@ -107,7 +107,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
             return _buildError(context, chatProvider);
           }
 
-          return RefreshIndicator(
+          final list = RefreshIndicator(
             onRefresh: _handleRefresh,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -129,6 +129,25 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 ],
               ],
             ),
+          );
+
+          // A partial list came back (some chats failed to load) but cached
+          // chats are still on screen — warn above them with a retry.
+          if (!chatProvider.hasIncompleteChatList) return list;
+          final l = AppLocalizations.of(context);
+          return Column(
+            children: [
+              MaterialBanner(
+                content: Text(l.chatListIncomplete),
+                actions: [
+                  TextButton(
+                    onPressed: _handleRefresh,
+                    child: Text(l.commonTryAgain),
+                  ),
+                ],
+              ),
+              Expanded(child: list),
+            ],
           );
         },
       ),
