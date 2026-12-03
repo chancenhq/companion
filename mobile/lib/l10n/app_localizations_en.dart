@@ -122,6 +122,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatListTitle => 'Chats';
 
   @override
+  String get assistantHomeTitle => 'ISA assistant';
+
+  @override
+  String get assistantHomeTagline => 'Answers about your ISA, any time';
+
+  @override
+  String get assistantHomeHeroQuestion =>
+      'What would you like to know about your ISA?';
+
+  @override
+  String get assistantHomeHeroSubtitle =>
+      'Instant answers about repayments, rates and your contract.';
+
+  @override
+  String get assistantHomeAskPlaceholder => 'Ask a question…';
+
+  @override
+  String get assistantRecentChats => 'Recent chats';
+
+  @override
+  String get assistantSuggestionRepayments => 'When do repayments start?';
+
+  @override
+  String get assistantSuggestionRate => 'How is my rate calculated?';
+
+  @override
+  String get assistantSuggestionJob => 'What if I lose my job?';
+
+  @override
   String get chatListNewChat => 'New chat';
 
   @override
@@ -1259,10 +1288,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Chancen funding increases your financed balance. Repayments and payments such as contribution fees and drop-out fees reduce it. Administration fees, application fees, deposits, and penalties leave it unchanged. Other payments have an unclassified balance effect.';
 
   @override
-  String get paymentsBalanceReductionSection => 'Reduces your balance';
+  String get paymentsBalanceReductionSection => 'Reduces your ISA balance';
 
   @override
   String get paymentsChancenFundingSection => 'Paid by Chancen';
+
+  @override
+  String get paymentsSummaryFinanced => 'Financed';
+
+  @override
+  String get paymentsSummaryRepaid => 'Repaid';
+
+  @override
+  String get paymentsSummaryFees => 'Fees';
+
+  @override
+  String get paymentsEffectIncreases => 'Increases your ISA balance';
+
+  @override
+  String get paymentsEffectReduces => 'Reduces your ISA balance';
+
+  @override
+  String get paymentsEffectNoChange => 'Doesn\'t affect your ISA balance';
+
+  @override
+  String get paymentsEffectOther => 'Unclassified balance effect';
 
   @override
   String get paymentsFeesSection => 'Fees';
@@ -1317,11 +1367,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paymentsBalanceReductionDescription =>
-      'This payment reduces your financed balance.';
+      'This payment reduces your ISA balance.';
 
   @override
   String get paymentsChancenFundingDescription =>
-      'This is what Chancen paid that adds to your ISA balance.';
+      'Chancen paid this on your behalf. It increases your ISA balance.';
 
   @override
   String get paymentsFeesDescription =>
@@ -1360,9 +1410,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paymentsLoadError => 'Unable to load payments. Try again later.';
 
   @override
-  String get paymentsNoPrincipalEffectSection => 'Does not reduce your balance';
+  String get paymentsNoPrincipalEffectSection =>
+      'Doesn\'t affect your ISA balance';
 
   @override
   String get paymentsNoPrincipalEffectDescription =>
-      'This payment does not change your principal balance.';
+      'Fees and penalties don\'t affect your ISA balance.';
 }

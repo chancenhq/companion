@@ -148,6 +148,42 @@
   "@chatListTitle": {
     "description": "Title for the chat list screen / app bar."
   },
+  "assistantHomeTitle": "ISA assistant",
+  "@assistantHomeTitle": {
+    "description": "Heading on the assistant home screen."
+  },
+  "assistantHomeTagline": "Answers about your ISA, any time",
+  "@assistantHomeTagline": {
+    "description": "Tagline under the assistant home heading."
+  },
+  "assistantHomeHeroQuestion": "What would you like to know about your ISA?",
+  "@assistantHomeHeroQuestion": {
+    "description": "Prompt inviting the member to ask the assistant a question."
+  },
+  "assistantHomeHeroSubtitle": "Instant answers about repayments, rates and your contract.",
+  "@assistantHomeHeroSubtitle": {
+    "description": "Subtitle describing what the assistant can answer."
+  },
+  "assistantHomeAskPlaceholder": "Ask a question…",
+  "@assistantHomeAskPlaceholder": {
+    "description": "Placeholder in the assistant home ask-a-question field."
+  },
+  "assistantRecentChats": "Recent chats",
+  "@assistantRecentChats": {
+    "description": "Section heading above the member's recent assistant chats."
+  },
+  "assistantSuggestionRepayments": "When do repayments start?",
+  "@assistantSuggestionRepayments": {
+    "description": "Suggested assistant question about repayment timing."
+  },
+  "assistantSuggestionRate": "How is my rate calculated?",
+  "@assistantSuggestionRate": {
+    "description": "Suggested assistant question about rate calculation."
+  },
+  "assistantSuggestionJob": "What if I lose my job?",
+  "@assistantSuggestionJob": {
+    "description": "Suggested assistant question about losing employment."
+  },
   "chatListNewChat": "New chat",
   "@chatListNewChat": {
     "description": "FAB tooltip for creating a new chat."
@@ -1641,13 +1677,41 @@
   "@paymentsExplainerBody": {
     "description": "Explanation of the four primary ISA payment categories."
   },
-  "paymentsBalanceReductionSection": "Reduces your balance",
+  "paymentsBalanceReductionSection": "Reduces your ISA balance",
   "@paymentsBalanceReductionSection": {
     "description": "Section heading for payments that reduce a member's financed balance."
   },
   "paymentsChancenFundingSection": "Paid by Chancen",
   "@paymentsChancenFundingSection": {
     "description": "Section heading for funding paid by Chancen for a member."
+  },
+  "paymentsSummaryFinanced": "Financed",
+  "@paymentsSummaryFinanced": {
+    "description": "Summary stat label for the total financed by Chancen."
+  },
+  "paymentsSummaryRepaid": "Repaid",
+  "@paymentsSummaryRepaid": {
+    "description": "Summary stat label for the total repaid by the member."
+  },
+  "paymentsSummaryFees": "Fees",
+  "@paymentsSummaryFees": {
+    "description": "Summary stat label for the total fees that do not affect the balance."
+  },
+  "paymentsEffectIncreases": "Increases your ISA balance",
+  "@paymentsEffectIncreases": {
+    "description": "Detail-sheet effect label for a payment that increases the ISA balance."
+  },
+  "paymentsEffectReduces": "Reduces your ISA balance",
+  "@paymentsEffectReduces": {
+    "description": "Detail-sheet effect label for a payment that reduces the ISA balance."
+  },
+  "paymentsEffectNoChange": "Doesn't affect your ISA balance",
+  "@paymentsEffectNoChange": {
+    "description": "Detail-sheet effect label for a payment that leaves the ISA balance unchanged."
+  },
+  "paymentsEffectOther": "Unclassified balance effect",
+  "@paymentsEffectOther": {
+    "description": "Detail-sheet effect label for a payment whose balance effect is not yet classified."
   },
   "paymentsFeesSection": "Fees",
   "@paymentsFeesSection": {
@@ -1717,11 +1781,11 @@
   "@paymentsOtherItem": {
     "description": "Fallback row label for an unclassified payment."
   },
-  "paymentsBalanceReductionDescription": "This payment reduces your financed balance.",
+  "paymentsBalanceReductionDescription": "This payment reduces your ISA balance.",
   "@paymentsBalanceReductionDescription": {
     "description": "Detail explanation for a balance-reducing payment."
   },
-  "paymentsChancenFundingDescription": "This is what Chancen paid that adds to your ISA balance.",
+  "paymentsChancenFundingDescription": "Chancen paid this on your behalf. It increases your ISA balance.",
   "@paymentsChancenFundingDescription": {
     "description": "Detail explanation for funding paid by Chancen."
   },
@@ -1769,6 +1833,6 @@
   "@paymentsLoadError": {
     "description": "Shown when mobile payments cannot be loaded."
   },
-  "paymentsNoPrincipalEffectSection": "Does not reduce your balance",
-  "paymentsNoPrincipalEffectDescription": "This payment does not change your principal balance."
+  "paymentsNoPrincipalEffectSection": "Doesn't affect your ISA balance",
+  "paymentsNoPrincipalEffectDescription": "Fees and penalties don't affect your ISA balance."
 }

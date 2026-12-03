@@ -124,6 +124,34 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chatListTitle => 'Chattar';
 
   @override
+  String get assistantHomeTitle => 'ISA-assistent';
+
+  @override
+  String get assistantHomeTagline => 'Svar om ditt ISA, när som helst';
+
+  @override
+  String get assistantHomeHeroQuestion => 'Vad vill du veta om ditt ISA?';
+
+  @override
+  String get assistantHomeHeroSubtitle =>
+      'Direkta svar om återbetalningar, räntor och ditt avtal.';
+
+  @override
+  String get assistantHomeAskPlaceholder => 'Ställ en fråga…';
+
+  @override
+  String get assistantRecentChats => 'Senaste chattar';
+
+  @override
+  String get assistantSuggestionRepayments => 'När börjar återbetalningarna?';
+
+  @override
+  String get assistantSuggestionRate => 'Hur beräknas min ränta?';
+
+  @override
+  String get assistantSuggestionJob => 'Vad händer om jag förlorar jobbet?';
+
+  @override
   String get chatListNewChat => 'Ny chatt';
 
   @override
@@ -1273,10 +1301,31 @@ class AppLocalizationsSv extends AppLocalizations {
       'Finansiering från Chancen ökar ditt finansierade saldo. Återbetalningar och betalningar som bidragsavgifter och avhoppsavgifter minskar det. Administrationsavgifter, ansökningsavgifter, depositioner och påföljder lämnar det oförändrat. För övriga betalningar är påverkan på saldot inte klassificerad.';
 
   @override
-  String get paymentsBalanceReductionSection => 'Minskar ditt saldo';
+  String get paymentsBalanceReductionSection => 'Minskar ditt ISA-saldo';
 
   @override
   String get paymentsChancenFundingSection => 'Betalat av Chancen';
+
+  @override
+  String get paymentsSummaryFinanced => 'Finansierat';
+
+  @override
+  String get paymentsSummaryRepaid => 'Återbetalt';
+
+  @override
+  String get paymentsSummaryFees => 'Avgifter';
+
+  @override
+  String get paymentsEffectIncreases => 'Ökar ditt ISA-saldo';
+
+  @override
+  String get paymentsEffectReduces => 'Minskar ditt ISA-saldo';
+
+  @override
+  String get paymentsEffectNoChange => 'Påverkar inte ditt ISA-saldo';
+
+  @override
+  String get paymentsEffectOther => 'Oklassificerad saldopåverkan';
 
   @override
   String get paymentsFeesSection => 'Avgifter';
@@ -1331,11 +1380,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get paymentsBalanceReductionDescription =>
-      'Den här betalningen minskar ditt finansierade saldo.';
+      'Den här betalningen minskar ditt ISA-saldo.';
 
   @override
   String get paymentsChancenFundingDescription =>
-      'Det här är vad Chancen har betalat som läggs till ditt ISA-saldo.';
+      'Chancen betalade detta åt dig. Det ökar ditt ISA-saldo.';
 
   @override
   String get paymentsFeesDescription =>
@@ -1375,9 +1424,9 @@ class AppLocalizationsSv extends AppLocalizations {
       'Det gick inte att läsa in betalningar. Försök igen senare.';
 
   @override
-  String get paymentsNoPrincipalEffectSection => 'Minskar inte ditt saldo';
+  String get paymentsNoPrincipalEffectSection => 'Påverkar inte ditt ISA-saldo';
 
   @override
   String get paymentsNoPrincipalEffectDescription =>
-      'Den här betalningen ändrar inte ditt kapitalbelopp.';
+      'Avgifter och påföljder påverkar inte ditt ISA-saldo.';
 }

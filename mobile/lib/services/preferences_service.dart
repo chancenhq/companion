@@ -14,6 +14,7 @@ class PreferencesService {
   static const _consentGivenKey = 'consent_given';
   static const _consentVersionKey = 'consent_version';
   static const _consentDateKey = 'consent_date';
+  static const _navDrawerShellKey = 'nav_drawer_shell';
 
   static PreferencesService? _instance;
   SharedPreferences? _prefs;
@@ -55,6 +56,18 @@ class PreferencesService {
   Future<void> setBiometricEnabled(bool value) async {
     final prefs = await _preferences;
     await prefs.setBool(_biometricEnabledKey, value);
+  }
+
+  /// Whether the app uses the hamburger-drawer navigation shell instead of the
+  /// default bottom-tab shell. Dev-only toggle; defaults to false (tabs).
+  Future<bool> getNavDrawerShell() async {
+    final prefs = await _preferences;
+    return prefs.getBool(_navDrawerShellKey) ?? false;
+  }
+
+  Future<void> setNavDrawerShell(bool value) async {
+    final prefs = await _preferences;
+    await prefs.setBool(_navDrawerShellKey, value);
   }
 
   Future<bool> getShowCategoryFilter() async {

@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/nav_shell_provider.dart';
 import '../services/analytics_service.dart';
 import 'chat_list_screen.dart';
 import 'insights_screen.dart';
@@ -195,41 +196,163 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AuthProvider>(
-      builder: (context, authProvider, _) {
+    return Consumer2<AuthProvider, NavShellProvider>(
+      builder: (context, authProvider, navShell, _) {
         final tabs = _tabsFor(authProvider.user?.uiLayout ?? 'intro');
         final screens = [...tabs.map((t) => t.screen), const SettingsScreen()];
-        final destinations = tabs.map((t) => t.destination).toList();
-        final bg = Theme.of(context).brightness == Brightness.light
-            ? Colors.white
-            : Colors.black;
 
         if (_currentIndex >= screens.length) _currentIndex = 0;
 
-        return Scaffold(
-          backgroundColor: bg,
-          appBar: _buildTopBar(authProvider, tabs),
-          body: Column(
-            children: [
-              if (authProvider.showEmailVerificationPrompt)
-                const EmailVerificationBanner(),
-              Expanded(
-                child: IndexedStack(
-                  index: _currentIndex,
-                  children: screens,
+        return navShell.useDrawer
+            ? _buildDrawerShell(authProvider, tabs, screens)
+            : _buildTabShell(authProvider, tabs, screens);
+      },
+    );
+  }
+
+  Color _shellBackground() => Theme.of(context).brightness == Brightness.light
+      ? Colors.white
+      : Colors.black;
+
+  Widget _buildTabShell(
+    AuthProvider authProvider,
+    List<_Tab> tabs,
+    List<Widget> screens,
+  ) {
+    final bg = _shellBackground();
+    final destinations = tabs.map((t) => t.destination).toList();
+
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: _buildTopBar(authProvider, tabs),
+      body: Column(
+        children: [
+          if (authProvider.showEmailVerificationPrompt)
+            const EmailVerificationBanner(),
+          Expanded(child: IndexedStack(index: _currentIndex, children: screens)),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        backgroundColor: bg,
+        selectedIndex: _resolveBottomIndex(tabs.length),
+        onDestinationSelected: (index) =>
+            _handleDestinationSelected(index, authProvider, tabs),
+        destinations: destinations,
+      ),
+    );
+  }
+
+  Widget _buildDrawerShell(
+    AuthProvider authProvider,
+    List<_Tab> tabs,
+    List<Widget> screens,
+  ) {
+    final bg = _shellBackground();
+    final title = _currentIndex < tabs.length
+        ? tabs[_currentIndex].destination.label
+        : 'Settings';
+
+    return Scaffold(
+      backgroundColor: bg,
+      drawer: _buildDrawer(authProvider, tabs),
+      appBar: AppBar(
+        backgroundColor: bg,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 60,
+        title: Text(
+          title,
+          style: Theme.of(context)
+              .textTheme
+              .titleLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
+      body: Column(
+        children: [
+          if (authProvider.showEmailVerificationPrompt)
+            const EmailVerificationBanner(),
+          Expanded(child: IndexedStack(index: _currentIndex, children: screens)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDrawer(AuthProvider authProvider, List<_Tab> tabs) {
+    final theme = Theme.of(context);
+    final displayName = authProvider.user?.displayName.trim();
+    final name = (displayName == null || displayName.isEmpty) ? 'You' : displayName;
+    final initial = name[0].toUpperCase();
+
+    return Drawer(
+      backgroundColor: _shellBackground(),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: theme.colorScheme.primary,
+                    child: Text(
+                      initial,
+                      style: TextStyle(
+                        color: theme.colorScheme.onPrimary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'MENU',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
                 ),
               ),
-            ],
-          ),
-          bottomNavigationBar: NavigationBar(
-            backgroundColor: bg,
-            selectedIndex: _resolveBottomIndex(tabs.length),
-            onDestinationSelected: (index) =>
-                _handleDestinationSelected(index, authProvider, tabs),
-            destinations: destinations,
-          ),
-        );
-      },
+            ),
+            for (var i = 0; i < tabs.length; i++)
+              ListTile(
+                leading: tabs[i].destination.icon,
+                title: Text(tabs[i].destination.label),
+                selected: _currentIndex == i,
+                selectedColor: theme.colorScheme.primary,
+                onTap: () {
+                  Navigator.pop(context);
+                  _handleDestinationSelected(i, authProvider, tabs);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.settings_outlined),
+              title: const Text('Settings'),
+              selected: _currentIndex == tabs.length,
+              selectedColor: theme.colorScheme.primary,
+              onTap: () {
+                Navigator.pop(context);
+                _handleSelectSettings(authProvider, tabs);
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

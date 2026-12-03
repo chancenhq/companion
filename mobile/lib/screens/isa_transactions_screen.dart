@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -93,7 +96,8 @@ class _IsaTransactionsScreenState extends State<IsaTransactionsScreen> {
         icon: Icons.cloud_off_rounded,
         iconColor: Color(0xFF986EF9),
         title: 'Payment data temporarily unavailable',
-        body: 'We\'re having trouble reaching the Chancen data service right now. '
+        body:
+            'We\'re having trouble reaching the Chancen data service right now. '
             'Your payments will appear once the connection is restored. '
             'Pull down to refresh and try again.',
       ));
@@ -102,7 +106,8 @@ class _IsaTransactionsScreenState extends State<IsaTransactionsScreen> {
     return _buildEmpty(context, message: 'No transactions found.');
   }
 
-  Widget _buildList(List<IsaTransaction> txns, IsaTransactionsProvider provider) {
+  Widget _buildList(
+      List<IsaTransaction> txns, IsaTransactionsProvider provider) {
     final showStale =
         provider.networkError || provider.upstreamError || provider.unavailable;
 
@@ -135,10 +140,12 @@ class _IsaTransactionsScreenState extends State<IsaTransactionsScreen> {
           child: Column(
             children: [
               Icon(Icons.receipt_long_outlined,
-                  size: 48, color: Theme.of(context).colorScheme.outlineVariant),
+                  size: 48,
+                  color: Theme.of(context).colorScheme.outlineVariant),
               const SizedBox(height: 12),
               Text(message,
-                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
                   textAlign: TextAlign.center),
             ],
           ),
@@ -167,7 +174,6 @@ class PaymentsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final palette = SureColors.of(context).palette;
 
     final grouped = <IsaPaymentCategory, List<IsaTransaction>>{
       for (final category in IsaPaymentCategory.values) category: [],
@@ -175,6 +181,16 @@ class PaymentsList extends StatelessWidget {
     for (final transaction in transactions) {
       grouped[transaction.category]!.add(transaction);
     }
+
+    // The summary totals and per-section subtotals share one representative
+    // currency: the first payment that declares one. Mixed-currency accounts
+    // aren't expected, so this keeps the header readable without per-row symbols.
+    final currency = transactions
+        .map((t) => t.currency.trim())
+        .firstWhere((c) => c.isNotEmpty, orElse: () => '');
+
+    double totalFor(IsaPaymentCategory category) =>
+        grouped[category]!.fold<double>(0, (sum, t) => sum + t.amount);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -204,18 +220,151 @@ class PaymentsList extends StatelessWidget {
               icon: SureIcon(
                 SureIcons.circleInfo,
                 size: SureIconSize.lg,
-                color: palette.info,
+                color: Theme.of(context).colorScheme.primary,
               ),
             ),
           ],
         ),
-        const SizedBox(height: SureSpacing.md),
+        const SizedBox(height: SureSpacing.lg),
+        _PaymentsSummary(
+          financed: _formatMoney(
+              totalFor(IsaPaymentCategory.chancenFunding), currency),
+          repaid: _formatMoney(
+              totalFor(IsaPaymentCategory.balanceReduction), currency),
+          fees: _formatMoney(
+              totalFor(IsaPaymentCategory.noPrincipalEffect), currency),
+        ),
+        const SizedBox(height: SureSpacing.xxxl),
         for (final category in IsaPaymentCategory.values)
           ..._section(
             context,
             category: category,
             transactions: grouped[category]!,
+            subtotal: _formatMoney(totalFor(category), currency),
           ),
+      ],
+    );
+  }
+}
+
+/// The three-stat header: financed by Chancen, repaid by the member, and fees
+/// that leave the balance unchanged.
+class _PaymentsSummary extends StatelessWidget {
+  const _PaymentsSummary({
+    required this.financed,
+    required this.repaid,
+    required this.fees,
+  });
+
+  final String financed;
+  final String repaid;
+  final String fees;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    const gap = SureSpacing.md;
+    final baseValueStyle = SureMoney.tabular(
+      Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: SureTokens.weightSemibold,
+          ),
+    );
+    final scaler = MediaQuery.textScalerOf(context);
+    final textDirection = Directionality.of(context);
+
+    return SureCard(
+      elevated: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // All three amounts share one size: find the widest value at the base
+          // style and scale every value down by the same factor so the longest
+          // fits its column. Strict uniformity, no per-column divergence.
+          final columnWidth = (constraints.maxWidth - gap * 2) / 3;
+          final widest = [financed, repaid, fees]
+              .map((v) =>
+                  _measureWidth(v, baseValueStyle, scaler, textDirection))
+              .reduce(math.max);
+          final scale =
+              (widest > columnWidth && widest > 0) ? columnWidth / widest : 1.0;
+          final valueStyle = baseValueStyle.copyWith(
+            fontSize: (baseValueStyle.fontSize ?? 16) * scale,
+          );
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _SummaryStat(
+                    label: l.paymentsSummaryFinanced,
+                    value: financed,
+                    valueStyle: valueStyle),
+              ),
+              const SizedBox(width: gap),
+              Expanded(
+                child: _SummaryStat(
+                    label: l.paymentsSummaryRepaid,
+                    value: repaid,
+                    valueStyle: valueStyle),
+              ),
+              const SizedBox(width: gap),
+              Expanded(
+                child: _SummaryStat(
+                    label: l.paymentsSummaryFees,
+                    value: fees,
+                    valueStyle: valueStyle),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Width [text] occupies on one line at [style], including the user's text
+/// scale — used to compute a shared scale across the summary stats.
+double _measureWidth(
+  String text,
+  TextStyle style,
+  TextScaler scaler,
+  ui.TextDirection textDirection,
+) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: textDirection,
+    maxLines: 1,
+    textScaler: scaler,
+  )..layout();
+  return painter.width;
+}
+
+class _SummaryStat extends StatelessWidget {
+  const _SummaryStat({
+    required this.label,
+    required this.value,
+    required this.valueStyle,
+  });
+
+  final String label;
+  final String value;
+  final TextStyle valueStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SureColors.of(context).palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: palette.textSecondary,
+              ),
+        ),
+        const SizedBox(height: SureSpacing.xs),
+        Text(value, maxLines: 1, softWrap: false, style: valueStyle),
       ],
     );
   }
@@ -225,12 +374,17 @@ List<Widget> _section(
   BuildContext context, {
   required IsaPaymentCategory category,
   required List<IsaTransaction> transactions,
+  required String subtotal,
 }) {
   if (transactions.isEmpty) return const [];
 
   return [
+    _PaymentSectionHeader(
+      title: _sectionTitle(context, category),
+      amount: subtotal,
+    ),
+    const SizedBox(height: SureSpacing.md),
     SureListGroup(
-      header: _sectionTitle(context, category),
       children: [
         for (final transaction in transactions)
           _PaymentRow(transaction: transaction),
@@ -238,6 +392,46 @@ List<Widget> _section(
     ),
     const SizedBox(height: SureSpacing.xxxl),
   ];
+}
+
+/// Section header with the group label on the left and its subtotal on the
+/// right. Sentence-cased to match the design (not the uppercase micro-label
+/// [SureListGroup] renders for its own `header`).
+class _PaymentSectionHeader extends StatelessWidget {
+  const _PaymentSectionHeader({required this.title, required this.amount});
+
+  final String title;
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SureColors.of(context).palette;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: SureSpacing.xs),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: palette.textSecondary,
+                    fontWeight: SureTokens.weightSemibold,
+                  ),
+            ),
+          ),
+          const SizedBox(width: SureSpacing.md),
+          Text(
+            amount,
+            style: SureMoney.tabular(
+              Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: SureTokens.weightSemibold,
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 Future<void> _showPaymentsExplainer(BuildContext context) {
@@ -264,7 +458,7 @@ Future<void> _showPaymentsExplainer(BuildContext context) {
             SureIcon(
               SureIcons.circleInfo,
               size: SureIconSize.xl,
-              color: palette.info,
+              color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: SureSpacing.lg),
             Text(
@@ -339,11 +533,14 @@ class _PaymentTypeIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = SureColors.of(context).palette;
+    // The design accents the whole payments screen in Chancen green rather than
+    // the DS blue "info" token; funding paid by Chancen leads with the brand green.
+    final brandGreen = Theme.of(context).colorScheme.primary;
     final (icon, foreground, background) = switch (category) {
       IsaPaymentCategory.chancenFunding => (
           SureIcons.handCoins,
-          palette.info,
-          palette.info.withValues(alpha: 0.1),
+          brandGreen,
+          brandGreen.withValues(alpha: 0.1),
         ),
       IsaPaymentCategory.balanceReduction => (
           SureIcons.trendingDown,
@@ -421,7 +618,7 @@ Future<void> _showPaymentDetails(
                   ),
                   const SizedBox(height: SureSpacing.xs),
                   Text(
-                    _sectionTitle(context, transaction.category),
+                    _effectLabel(context, transaction.category),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: palette.textSecondary,
                         ),
@@ -445,7 +642,9 @@ Future<void> _showPaymentDetails(
                 SureListRow(
                   title: l.paymentsDetailRecordedType,
                   subtitle: isUnclassified
-                      ? (recordedType.isEmpty ? l.paymentsUnknownValue : recordedType)
+                      ? (recordedType.isEmpty
+                          ? l.paymentsUnknownValue
+                          : recordedType)
                       : null,
                   trailing: isUnclassified
                       ? null
@@ -481,10 +680,15 @@ Future<void> _showPaymentDetails(
 }
 
 String _formatAmount(IsaTransaction transaction) {
+  return _formatMoney(transaction.amount, transaction.currency);
+}
+
+String _formatMoney(double amount, String currency) {
+  final symbol = currency.trim();
   return NumberFormat.currency(
-    symbol: transaction.currency.isEmpty ? '' : '${transaction.currency} ',
-    decimalDigits: transaction.amount % 1 == 0 ? 0 : 2,
-  ).format(transaction.amount);
+    symbol: symbol.isEmpty ? '' : '$symbol ',
+    decimalDigits: amount % 1 == 0 ? 0 : 2,
+  ).format(amount);
 }
 
 String _formatDate(String raw) {
@@ -504,6 +708,19 @@ String _sectionTitle(BuildContext context, IsaPaymentCategory category) {
     IsaPaymentCategory.balanceReduction => l.paymentsBalanceReductionSection,
     IsaPaymentCategory.noPrincipalEffect => l.paymentsNoPrincipalEffectSection,
     IsaPaymentCategory.other => l.paymentsOtherSection,
+  };
+}
+
+/// How the payment moves the member's ISA balance — shown under the amount in
+/// the detail sheet. Distinct from [_sectionTitle]: Chancen funding is grouped
+/// as "Paid by Chancen" in the list but described as increasing the balance here.
+String _effectLabel(BuildContext context, IsaPaymentCategory category) {
+  final l = AppLocalizations.of(context);
+  return switch (category) {
+    IsaPaymentCategory.chancenFunding => l.paymentsEffectIncreases,
+    IsaPaymentCategory.balanceReduction => l.paymentsEffectReduces,
+    IsaPaymentCategory.noPrincipalEffect => l.paymentsEffectNoChange,
+    IsaPaymentCategory.other => l.paymentsEffectOther,
   };
 }
 

@@ -58,10 +58,10 @@ void main() {
       ),
     ]));
 
-    expect(find.text('PAID BY CHANCEN'), findsOneWidget);
-    expect(find.text('REDUCES YOUR BALANCE'), findsOneWidget);
-    expect(find.text('DOES NOT REDUCE YOUR BALANCE'), findsOneWidget);
-    expect(find.text('OTHER PAYMENTS'), findsNothing);
+    expect(find.text('Paid by Chancen'), findsOneWidget);
+    expect(find.text('Reduces your ISA balance'), findsOneWidget);
+    expect(find.text("Doesn't affect your ISA balance"), findsOneWidget);
+    expect(find.text('Other payments'), findsNothing);
     expect(find.text('Repayment'), findsOneWidget);
     expect(find.text('Commitment payment'), findsOneWidget);
     expect(find.text('Chancen Financed'), findsOneWidget);
@@ -83,7 +83,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Payment details'), findsOneWidget);
-    expect(find.text('This payment reduces your financed balance.'),
+    expect(find.text('This payment reduces your ISA balance.'),
         findsOneWidget);
     expect(find.text('Payment type'), findsOneWidget);
     expect(find.text('Repayment'), findsNWidgets(2));
@@ -127,7 +127,7 @@ void main() {
       ),
     ]));
 
-    expect(find.text('OTHER PAYMENTS'), findsOneWidget);
+    expect(find.text('Other payments'), findsOneWidget);
     await tester.tap(find.text('Other payment'));
     await tester.pumpAndSettle();
 

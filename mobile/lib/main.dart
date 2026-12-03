@@ -15,6 +15,7 @@ import 'providers/my_account_provider.dart';
 import 'providers/isa_transactions_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/privacy_provider.dart';
+import 'providers/nav_shell_provider.dart';
 import 'screens/backend_config_screen.dart';
 import 'screens/country_selection_screen.dart';
 import 'screens/login_screen.dart';
@@ -157,6 +158,7 @@ class SureApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => MerchantsProvider()),
         ChangeNotifierProvider(create: (_) => TagsProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => NavShellProvider()),
         ChangeNotifierProvider(
             create: (_) => PrivacyProvider(initialHidden: moneyHidden)),
         ChangeNotifierProxyProvider<ConnectivityService, AccountsProvider>(

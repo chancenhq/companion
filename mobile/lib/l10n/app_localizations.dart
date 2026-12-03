@@ -320,6 +320,60 @@ abstract class AppLocalizations {
   /// **'Chats'**
   String get chatListTitle;
 
+  /// Heading on the assistant home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'ISA assistant'**
+  String get assistantHomeTitle;
+
+  /// Tagline under the assistant home heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers about your ISA, any time'**
+  String get assistantHomeTagline;
+
+  /// Prompt inviting the member to ask the assistant a question.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like to know about your ISA?'**
+  String get assistantHomeHeroQuestion;
+
+  /// Subtitle describing what the assistant can answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant answers about repayments, rates and your contract.'**
+  String get assistantHomeHeroSubtitle;
+
+  /// Placeholder in the assistant home ask-a-question field.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a question…'**
+  String get assistantHomeAskPlaceholder;
+
+  /// Section heading above the member's recent assistant chats.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent chats'**
+  String get assistantRecentChats;
+
+  /// Suggested assistant question about repayment timing.
+  ///
+  /// In en, this message translates to:
+  /// **'When do repayments start?'**
+  String get assistantSuggestionRepayments;
+
+  /// Suggested assistant question about rate calculation.
+  ///
+  /// In en, this message translates to:
+  /// **'How is my rate calculated?'**
+  String get assistantSuggestionRate;
+
+  /// Suggested assistant question about losing employment.
+  ///
+  /// In en, this message translates to:
+  /// **'What if I lose my job?'**
+  String get assistantSuggestionJob;
+
   /// FAB tooltip for creating a new chat.
   ///
   /// In en, this message translates to:
@@ -2303,7 +2357,7 @@ abstract class AppLocalizations {
   /// Section heading for payments that reduce a member's financed balance.
   ///
   /// In en, this message translates to:
-  /// **'Reduces your balance'**
+  /// **'Reduces your ISA balance'**
   String get paymentsBalanceReductionSection;
 
   /// Section heading for funding paid by Chancen for a member.
@@ -2311,6 +2365,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paid by Chancen'**
   String get paymentsChancenFundingSection;
+
+  /// Summary stat label for the total financed by Chancen.
+  ///
+  /// In en, this message translates to:
+  /// **'Financed'**
+  String get paymentsSummaryFinanced;
+
+  /// Summary stat label for the total repaid by the member.
+  ///
+  /// In en, this message translates to:
+  /// **'Repaid'**
+  String get paymentsSummaryRepaid;
+
+  /// Summary stat label for the total fees that do not affect the balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees'**
+  String get paymentsSummaryFees;
+
+  /// Detail-sheet effect label for a payment that increases the ISA balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Increases your ISA balance'**
+  String get paymentsEffectIncreases;
+
+  /// Detail-sheet effect label for a payment that reduces the ISA balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduces your ISA balance'**
+  String get paymentsEffectReduces;
+
+  /// Detail-sheet effect label for a payment that leaves the ISA balance unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn\'t affect your ISA balance'**
+  String get paymentsEffectNoChange;
+
+  /// Detail-sheet effect label for a payment whose balance effect is not yet classified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclassified balance effect'**
+  String get paymentsEffectOther;
 
   /// Section heading for fees that do not change principal.
   ///
@@ -2417,13 +2513,13 @@ abstract class AppLocalizations {
   /// Detail explanation for a balance-reducing payment.
   ///
   /// In en, this message translates to:
-  /// **'This payment reduces your financed balance.'**
+  /// **'This payment reduces your ISA balance.'**
   String get paymentsBalanceReductionDescription;
 
   /// Detail explanation for funding paid by Chancen.
   ///
   /// In en, this message translates to:
-  /// **'This is what Chancen paid that adds to your ISA balance.'**
+  /// **'Chancen paid this on your behalf. It increases your ISA balance.'**
   String get paymentsChancenFundingDescription;
 
   /// Detail explanation for a fee that does not affect principal.
@@ -2495,13 +2591,13 @@ abstract class AppLocalizations {
   /// No description provided for @paymentsNoPrincipalEffectSection.
   ///
   /// In en, this message translates to:
-  /// **'Does not reduce your balance'**
+  /// **'Doesn\'t affect your ISA balance'**
   String get paymentsNoPrincipalEffectSection;
 
   /// No description provided for @paymentsNoPrincipalEffectDescription.
   ///
   /// In en, this message translates to:
-  /// **'This payment does not change your principal balance.'**
+  /// **'Fees and penalties don\'t affect your ISA balance.'**
   String get paymentsNoPrincipalEffectDescription;
 }
 

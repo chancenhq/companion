@@ -20,7 +20,16 @@ class ChatConversationScreen extends StatefulWidget {
   /// Null means this is a brand-new chat — it will be created on first send.
   final String? chatId;
 
-  const ChatConversationScreen({super.key, required this.chatId});
+  /// When opening a brand-new chat ([chatId] is null), a prompt to send
+  /// immediately — used by the assistant home's suggested questions. Ignored
+  /// for existing chats.
+  final String? initialPrompt;
+
+  const ChatConversationScreen({
+    super.key,
+    required this.chatId,
+    this.initialPrompt,
+  });
 
   @override
   State<ChatConversationScreen> createState() => _ChatConversationScreenState();
@@ -48,6 +57,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _listenerAdded = true;
       if (_chatId == null) {
         _chatProvider!.clearCurrentChat();
+        final prompt = widget.initialPrompt?.trim();
+        if (prompt != null && prompt.isNotEmpty) {
+          _sendSuggestedQuestion(prompt);
+        }
       }
     });
     if (_chatId != null) {

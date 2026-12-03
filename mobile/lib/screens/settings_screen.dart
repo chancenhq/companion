@@ -9,6 +9,7 @@ import '../providers/merchants_provider.dart';
 import '../providers/tags_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/privacy_provider.dart';
+import '../providers/nav_shell_provider.dart';
 import '../services/offline_storage_service.dart';
 import '../services/log_service.dart';
 import '../services/biometric_service.dart';
@@ -729,6 +730,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _groupByType = value;
                 });
               },
+            ),
+
+          if (_devMode)
+            Consumer<NavShellProvider>(
+              builder: (context, navShell, _) => SwitchListTile(
+                secondary: const Icon(Icons.menu_open),
+                title: const Text('Drawer navigation'),
+                subtitle: const Text(
+                  'Use the hamburger-drawer shell instead of bottom tabs',
+                ),
+                value: navShell.useDrawer,
+                onChanged: (value) => navShell.setUseDrawer(value),
+              ),
             ),
 
           Consumer<ThemeProvider>(
