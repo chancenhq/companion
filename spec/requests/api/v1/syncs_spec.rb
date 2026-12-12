@@ -14,6 +14,7 @@ RSpec.describe "Api::V1::Syncs", type: :request do
 
   let(:user) do
     family.users.create!(
+      email_verified_at: Time.current,
       email: "sync-api-user@example.com",
       password: "password123",
       password_confirmation: "password123"

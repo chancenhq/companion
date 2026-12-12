@@ -2,7 +2,7 @@
 
 module Admin
   class UsersController < Admin::BaseController
-    before_action :set_user, only: %i[update deletion destroy]
+    before_action :set_user, only: %i[update deletion destroy update_country]
 
     def index
       authorize User
@@ -86,7 +86,7 @@ module Admin
             raise ActiveRecord::Rollback
           end
 
-          @user.transfer_to_family!(target_family, role: user_params[:role])
+          @user.transfer_to_family!(target_family, role: user_role_param)
         end
 
         if target_family.nil?
@@ -187,6 +187,25 @@ module Admin
       end
     end
 
+    def update_country
+      authorize @user
+
+      code = country_params[:country_code].to_s.strip.upcase.presence
+
+      if code.nil? || ChancenCountry.valid_code?(code)
+        @user.update_column(:country_code, code)
+        Rails.logger.info(
+          "[Admin::Users] Country overridden - " \
+          "by_user_id=#{Current.user.id} " \
+          "target_user_id=#{@user.id} " \
+          "new_country=#{code.inspect}"
+        )
+        redirect_to admin_users_path, notice: t(".update_country.success")
+      else
+        redirect_to admin_users_path, alert: t(".update_country.invalid")
+      end
+    end
+
     private
 
       helper_method :family_label_for, :password_change_allowed_for?
@@ -215,12 +234,21 @@ module Admin
       end
 
       def user_params
-        params.require(:user).permit(:role, :family_id, :new_family_name, :new_family_moniker, :password)
+        params.require(:user).permit(:family_id, :new_family_name, :new_family_moniker, :new_family_country_code, :password)
+      end
+
+      def user_role_param
+        role = params.dig(:user, :role).to_s
+        return if role.blank?
+        return unless User.roles.key?(role) || User.roles.value?(role)
+
+        role
       end
 
       def user_update_attributes
         attrs = {}
-        attrs[:role] = user_params[:role] if user_params[:role].present?
+        role = user_role_param
+        attrs[:role] = role if role.present?
         if user_params[:password].present? && @user.has_local_password?
           attrs[:password] = user_params[:password]
         end
@@ -259,7 +287,8 @@ module Admin
         if new_family_name.present?
           Family.create!(
             name: new_family_name,
-            moniker: user_params[:new_family_moniker].presence || "Family"
+            moniker: user_params[:new_family_moniker].presence || "Family",
+            chancen_country_code: user_params[:new_family_country_code].presence
           )
         elsif user_params[:family_id].present? && user_params[:family_id] != "new"
           Family.find(user_params[:family_id])
@@ -273,10 +302,15 @@ module Admin
       end
 
       def demoting_last_super_admin?
-        user_params[:role].present? &&
+        role = user_role_param
+        role.present? &&
           @user.super_admin? &&
-          user_params[:role] != "super_admin" &&
+          role != "super_admin" &&
           User.where(role: :super_admin).where.not(id: @user.id).none?
+      end
+
+      def country_params
+        params.require(:user).permit(:country_code)
       end
 
       def apply_trial_filter(scope)

@@ -39,6 +39,7 @@ RSpec.describe 'API V1 Auth', type: :request do
   before { MobileDevice.instance_variable_set(:@shared_oauth_application, nil) }
 
   def write_linking_code(**attributes)
+    allow(AuthConfig).to receive(:sso_providers).and_return([ { name: 'google_oauth2', strategy: 'google_oauth2' } ])
     Rails.cache.write("mobile_sso_link:#{linking_code}", {
       provider: 'google_oauth2',
       uid: 'rswag-google-uid',
@@ -588,6 +589,198 @@ RSpec.describe 'API V1 Auth', type: :request do
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
         let(:'X-Api-Key') { api_key_with_scope('read').plain_key }
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/auth/apple_sign_in' do
+    post 'Sign in with Apple' do
+      tags 'Auth'
+      consumes 'application/json'
+      produces 'application/json'
+      parameter name: :body, in: :body, required: true, schema: {
+        type: :object,
+        properties: {
+          identity_token: { type: :string, description: 'Signed identity token returned by Apple' },
+          device: {
+            type: :object,
+            properties: {
+              device_id: { type: :string },
+              device_name: { type: :string },
+              device_type: { type: :string },
+              os_version: { type: :string },
+              app_version: { type: :string }
+            },
+            required: %w[device_id device_name device_type os_version app_version]
+          }
+        },
+        required: %w[identity_token device]
+      }
+
+      let(:body) { { identity_token: 'rswag-apple-token', device: device } }
+
+      response '200', 'tokens issued' do
+        schema type: :object,
+               properties: {
+                 access_token: { type: :string },
+                 refresh_token: { type: :string },
+                 token_type: { type: :string },
+                 expires_in: { type: :integer },
+                 created_at: { type: :integer },
+                 user: { type: :object }
+               }
+
+        before do
+          allow(AppleSignIn).to receive(:verify!).and_return('sub' => 'rswag-apple-id', 'email' => 'apple-docs@example.com')
+        end
+
+        run_test!
+      end
+
+      response '400', 'missing identity token or device information' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        let(:body) { { device: device } }
+
+        run_test!
+      end
+
+      response '401', 'invalid Apple identity token' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        before { allow(AppleSignIn).to receive(:verify!).and_raise(AppleSignIn::Error) }
+
+        run_test!
+      end
+
+      response '403', 'identity removed or registration not permitted' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        before do
+          allow(AppleSignIn).to receive(:verify!).and_return('sub' => 'rswag-apple-id', 'email' => 'apple-docs@example.com')
+          allow(Setting).to receive(:onboarding_state).and_return('closed')
+        end
+
+        run_test!
+      end
+
+      response '422', 'Apple account cannot be created or linked' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        before { allow(AppleSignIn).to receive(:verify!).and_return('sub' => 'rswag-apple-id') }
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/auth/resend_email_verification' do
+    post 'Resend email verification' do
+      tags 'Auth'
+      produces 'application/json'
+      security [ { apiKeyAuth: [] } ]
+
+      let(:'X-Api-Key') { api_key_with_scope('read_write').plain_key }
+
+      response '200', 'verification email queued' do
+        schema type: :object,
+               properties: {
+                 message: { type: :string },
+                 user: { type: :object }
+               }
+        run_test!
+      end
+
+      response '401', 'unauthorized' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        let(:'X-Api-Key') { nil }
+
+        run_test!
+      end
+
+      response '403', 'insufficient scope' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        let(:'X-Api-Key') { api_key_with_scope('read').plain_key }
+
+        run_test!
+      end
+
+      response '429', 'resend limit exceeded' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        before do
+          Rails.cache.write("email_verification_resend:#{user.id}", Api::V1::AuthController::EMAIL_VERIFICATION_RESENDS_PER_HOUR)
+        end
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/auth/password_reset' do
+    post 'Request a mobile password reset' do
+      tags 'Auth'
+      consumes 'application/json'
+      produces 'application/json'
+      parameter name: :body, in: :body, required: true, schema: {
+        type: :object,
+        properties: {
+          email: { type: :string, format: :email }
+        },
+        required: %w[email]
+      }
+
+      response '200', 'generic reset response' do
+        schema type: :object, properties: {
+          message: { type: :string }
+        }
+
+        let(:body) { { email: user.email } }
+
+        run_test!
+      end
+    end
+
+    patch 'Reset password with a token' do
+      tags 'Auth'
+      consumes 'application/json'
+      produces 'application/json'
+      parameter name: :body, in: :body, required: true, schema: {
+        type: :object,
+        properties: {
+          token: { type: :string },
+          password: { type: :string },
+          password_confirmation: { type: :string }
+        },
+        required: %w[token password password_confirmation]
+      }
+
+      let(:token) { user.generate_token_for(:password_reset) }
+      let(:body) { { token: token, password: 'Updated-Docs1!', password_confirmation: 'Updated-Docs1!' } }
+
+      response '200', 'password updated' do
+        schema type: :object, properties: {
+          message: { type: :string }
+        }
+        run_test!
+      end
+
+      response '403', 'password features disabled' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        before { allow(AuthConfig).to receive(:password_features_enabled?).and_return(false) }
+
+        run_test!
+      end
+
+      response '422', 'invalid token, SSO-only account, or password validation error' do
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        let(:token) { 'rswag-invalid-reset-token' }
 
         run_test!
       end

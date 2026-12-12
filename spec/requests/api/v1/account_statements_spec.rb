@@ -8,6 +8,7 @@ RSpec.describe 'API V1 Account Statements', type: :request do
   end
   let(:user) do
     family.users.create!(
+      email_verified_at: Time.current,
       email: 'api-user@example.com',
       password: 'password123',
       password_confirmation: 'password123',
@@ -27,6 +28,7 @@ RSpec.describe 'API V1 Account Statements', type: :request do
   let(:'X-Api-Key') { api_key.plain_key }
   let(:guest) do
     family.users.create!(
+      email_verified_at: Time.current,
       email: 'api-guest@example.com',
       password: 'password123',
       password_confirmation: 'password123',
@@ -167,6 +169,7 @@ RSpec.describe 'API V1 Account Statements', type: :request do
         end
         let(:member) do
           family.users.create!(
+            email_verified_at: Time.current,
             email: 'api-member@example.com',
             password: 'password123',
             password_confirmation: 'password123',

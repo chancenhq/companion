@@ -64,17 +64,21 @@ class FooterTest < ActionDispatch::IntegrationTest
     assert_select "footer span", text: "•", count: 0
   end
 
-  test "legal pages still render their placeholder when no URL is configured" do
-    with_env_overrides("LEGAL_PRIVACY_URL" => nil, "LEGAL_TERMS_URL" => nil) do
+  test "configured legal URLs redirect the bare paths and keep country documents available" do
+    with_env_overrides("LEGAL_PRIVACY_URL" => "https://example.com/privacy", "LEGAL_TERMS_URL" => "https://example.com/terms") do
       Rails.application.reload_routes!
 
       get privacy_path
-      assert_response :ok
-      assert_includes response.body, I18n.t("pages.privacy.placeholder")
-
+      assert_redirected_to "https://example.com/privacy"
       get terms_path
+      assert_redirected_to "https://example.com/terms"
+
+      get "/privacy/ke"
       assert_response :ok
-      assert_includes response.body, I18n.t("pages.terms.placeholder")
+      assert_select "h1", text: "Kenya Privacy Policy"
+      get "/terms/ke"
+      assert_response :ok
+      assert_select "h1", text: "Kenya Terms of Use"
     end
   ensure
     Rails.application.reload_routes!

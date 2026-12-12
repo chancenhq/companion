@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sure_mobile/providers/chat_provider.dart';
+import 'package:sure_mobile/models/chat.dart';
 import 'package:sure_mobile/services/chat_service.dart';
 
 String _message(int id) => jsonEncode({
@@ -65,7 +66,56 @@ http.Response _chatListPage({
   );
 }
 
+class _ConsentChatService extends ChatService {
+  bool enabled = false;
+  final List<int> pages = [];
+
+  @override
+  Future<Map<String, dynamic>> enableAi({required String accessToken}) async {
+    enabled = true;
+    return {'success': true};
+  }
+
+  @override
+  Future<Map<String, dynamic>> getChats({
+    required String accessToken,
+    int page = 1,
+    int perPage = 25,
+  }) async {
+    if (!enabled) {
+      return {'success': false, 'error': 'feature_disabled', 'ai_available': true};
+    }
+    pages.add(page);
+    final response = _chatListPage(page: page, totalPages: 2, chatIds: [page]);
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    return {
+      'success': true,
+      'chats': (decoded['chats'] as List).map((chat) => Chat.fromJson(chat)).toList(),
+      'pagination': decoded['pagination'],
+    };
+  }
+}
+
 void main() {
+  test('enabling AI clears consent and refreshes every page of chats', () async {
+    final service = _ConsentChatService();
+    final provider = ChatProvider(chatService: service);
+    addTearDown(provider.dispose);
+    addTearDown(service.close);
+
+    await provider.fetchChats(accessToken: 'token');
+    expect(provider.aiConsentRequired, isTrue);
+    expect(provider.aiUnavailable, isFalse);
+
+    expect(await provider.enableAi(accessToken: 'token'), isTrue);
+    expect(service.pages, [1, 2]);
+    expect(provider.chats.map((chat) => chat.id), ['chat_1', 'chat_2']);
+    expect(provider.aiConsentRequired, isFalse);
+    expect(provider.aiUnavailable, isFalse);
+    expect(provider.hasIncompleteChatList, isFalse);
+    expect(provider.isLoading, isFalse);
+  });
+
   group('ChatProvider.fetchChats pagination', () {
     test('loads every page of the chat list', () async {
       final requestedPages = <String>[];

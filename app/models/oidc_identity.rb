@@ -53,6 +53,21 @@ class OidcIdentity < ApplicationRecord
     raw_info[:iss] || raw_info["iss"] || (raw_info.iss if raw_info.respond_to?(:iss))
   end
 
+  # Providers whose sign-in proves the user controls the email address.
+  # Keep in sync with AddEmailVerifiedAtToUsers#backfill_sql.
+  EMAIL_TRUSTED_PROVIDERS = %w[google_oauth2 apple].freeze
+  GOOGLE_OIDC_ISSUERS = %w[https://accounts.google.com accounts.google.com].freeze
+
+  def self.email_trusted?(provider:, issuer: nil)
+    provider = provider.to_s
+    EMAIL_TRUSTED_PROVIDERS.include?(provider) ||
+      (provider == "openid_connect" && GOOGLE_OIDC_ISSUERS.include?(issuer.to_s))
+  end
+
+  def email_trusted?
+    self.class.email_trusted?(provider: provider, issuer: issuer)
+  end
+
   # Update the last authenticated timestamp
   def record_authentication!
     update!(last_authenticated_at: Time.current)
@@ -147,6 +162,21 @@ class OidcIdentity < ApplicationRecord
           first_name: auth.info&.first_name,
           last_name: auth.info&.last_name
         },
+        last_authenticated_at: Time.current
+      )
+    end
+  end
+
+  # Native Apple credentials are verified by AppleSignIn, independently of
+  # the configured OmniAuth providers. Honor the same administrator blocks.
+  def self.create_from_apple!(user:, claims:, first_name:, last_name:)
+    uid = claims.fetch("sub")
+    SsoIdentityBlock.with_identity_lock(provider: "apple", uid: uid) do
+      raise SsoIdentityBlock::BlockedIdentity if SsoIdentityBlock.blocked?(provider: "apple", uid: uid)
+
+      create!(
+        user: user, provider: "apple", uid: uid, issuer: AppleSignIn::ISSUER,
+        info: { email: claims["email"], first_name: first_name, last_name: last_name },
         last_authenticated_at: Time.current
       )
     end

@@ -14,6 +14,7 @@ RSpec.describe 'API V1 Tags', type: :request do
 
   let(:user) do
     family.users.create!(
+      email_verified_at: Time.current,
       email: 'api-user@example.com',
       password: 'password123',
       password_confirmation: 'password123'
@@ -112,6 +113,7 @@ RSpec.describe 'API V1 Tags', type: :request do
 
         let(:user) do
           family.users.create!(
+            email_verified_at: Time.current,
             email: 'api-guest@example.com',
             password: 'password123',
             password_confirmation: 'password123',

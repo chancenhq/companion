@@ -177,7 +177,7 @@ flutter build apk --release
 flutter build appbundle --release
 ```
 
-Android release metadata comes from `pubspec.yaml` (`version: <name>+<code>`). Keep the numeric build code increasing for every release so Android can install upgrades over older APKs.
+For a local release, supply the [Android release version code](#android-release-version-codes) with `--build-number`.
 
 ### iOS
 
@@ -205,18 +205,17 @@ This app provides a foundation for additional features:
 
 ## Android release version codes
 
-Release CI leaves `pubspec.yaml` unchanged and supplies Flutter's `--build-name`
-(CalVer for canonical releases) and `--build-number` (Android `versionCode`).
-The shared `flutter-build.yml` allocates UTC seconds since 2020-01-01 once per
-Android build attempt, using the same code for its APK and AAB. Android builds
-are serialized across callers to avoid simultaneous allocations. A later rebuild,
-including a retry of a run containing this workflow change, receives a newer code.
-Uploading an already-built artifact preserves its original code; do not upload
-older bundles after newer ones or reuse a code already accepted by Google Play.
+The shared `flutter-build.yml` workflow supplies `--build-name` and
+`--build-number` without editing `pubspec.yaml`. Both the APK and AAB use the
+same Android `versionCode`, taken from the UTC date and hour in `YYYYMMDDHH`
+format. For example, a build at 12:30 UTC on October 23, 2026 uses `2026102312`.
+This keeps new builds in the range already used by Companion on Google Play.
 
-The allocator rejects codes at or below the legacy `20260402` baseline or above
-Google Play's `2100000000` limit (reached in 2086). It does not query Play Console:
-any independently uploaded higher code must be accounted for before switching.
+The workflow accepts codes from `2026010100` through `2100000000`. Builds in
+the same UTC hour reuse the same code, including retries. Before another Play
+upload, wait for a later hour and check that the new code exceeds the highest
+code already uploaded. The workflow does not query Play Console.
+
 The checked-in `version: 0.0.0-dev+0` is a development placeholder, not a
 publishable version. Android CI always replaces its build number. Unsigned iOS
 CI strips `-dev` from the marketing version and explicitly uses build number `1`;

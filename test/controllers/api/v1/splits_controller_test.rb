@@ -222,7 +222,7 @@ class Api::V1::SplitsControllerTest < ActionDispatch::IntegrationTest
   # Review findings from PR #4117
 
   test "a read-only share cannot split, even with a read_write key" do
-    other = User.create!(family: @family, email: "viewer-#{SecureRandom.hex(4)}@example.com",
+    other = User.create!(family: @family, email_verified_at: Time.current, email: "viewer-#{SecureRandom.hex(4)}@example.com",
                          password: "password123", password_confirmation: "password123", role: "member")
     @account.update!(owner: @user)
     AccountShare.create!(account: @account, user: other, permission: "read_only")

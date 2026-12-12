@@ -6,6 +6,7 @@ RSpec.describe "API V1 Insights", type: :request do
   let(:family) { Family.create!(name: "API Family") }
   let(:user) do
     family.users.create!(
+      email_verified_at: Time.current,
       email: "insights-api@example.com",
       password: "password123",
       ai_enabled: true,
@@ -34,6 +35,7 @@ RSpec.describe "API V1 Insights", type: :request do
         schema "$ref" => "#/components/schemas/ErrorResponse"
         let(:user) do
           family.users.create!(
+            email_verified_at: Time.current,
             email: "insights-disabled-api@example.com",
             password: "password123",
             ai_enabled: true,

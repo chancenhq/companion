@@ -52,6 +52,8 @@ class Api::V1::BaseController < ApplicationController
   localize_after_authentication
   before_action :check_api_key_rate_limit
   before_action :log_api_access
+  # Public and pre-verification actions opt out explicitly.
+  before_action :ensure_verified_for_financial_data
 
   # Override Doorkeeper's default behavior to return JSON instead of redirecting
   def doorkeeper_unauthorized_render_options(error: nil)
@@ -277,6 +279,17 @@ class Api::V1::BaseController < ApplicationController
       end
 
       render_json({ error: "forbidden", message: message }, status: :forbidden)
+      false
+    end
+
+    def ensure_verified_for_financial_data
+      return true if current_resource_owner&.email_verified?
+
+      render_json({
+        error: "email_verification_required",
+        message: "Verify your email to see your Chancen Account",
+        action: "resend_email"
+      }, status: :forbidden)
       false
     end
 

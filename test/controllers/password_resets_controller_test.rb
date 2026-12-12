@@ -38,6 +38,36 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
     assert SecurityAuditLog.exists?(user: @user, event_type: "password_changed")
   end
 
+  test "audited reset verifies the email and revokes existing sessions" do
+    @user.update!(email_verified_at: nil)
+    session = @user.sessions.create!
+
+    assert_difference "SecurityAuditLog.where(event_type: 'password_changed').count", 1 do
+      patch password_reset_path(token: @user.generate_token_for(:password_reset)),
+        params: { user: { password: "NewSecure1!", password_confirmation: "NewSecure1!" } }
+    end
+
+    assert_redirected_to new_session_url
+    assert @user.reload.email_verified?
+    assert_not Session.exists?(session.id)
+    assert @user.authenticate("NewSecure1!")
+  end
+
+  test "audit failure rolls back verification and session revocation too" do
+    @user.update!(email_verified_at: nil)
+    session = @user.sessions.create!
+    original_digest = @user.password_digest
+    SecurityAuditLog.stubs(:log_password_changed!).raises(ActiveRecord::RecordInvalid.new(SecurityAuditLog.new))
+
+    patch password_reset_path(token: @user.generate_token_for(:password_reset)),
+      params: { user: { password: "NewSecure1!", password_confirmation: "NewSecure1!" } }
+
+    assert_response :unprocessable_entity
+    assert_equal original_digest, @user.reload.password_digest
+    assert_not @user.email_verified?
+    assert Session.exists?(session.id)
+  end
+
   test "update with an invalid password does not write an audit log" do
     assert_no_difference "SecurityAuditLog.count" do
       patch password_reset_path(token: @user.generate_token_for(:password_reset)),

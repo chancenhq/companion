@@ -385,6 +385,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
   test "should hide an unlinked statement import from a guest" do
     guest = @family.users.create!(
+      email_verified_at: Time.current,
       first_name: "Guest", last_name: "Viewer", email: "guest-#{SecureRandom.hex(4)}@example.com",
       password: "password", role: "guest", onboarded_at: Time.current
     )

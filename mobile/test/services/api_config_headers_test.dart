@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sure_mobile/models/custom_proxy_header.dart';
 import 'package:sure_mobile/services/api_config.dart';
+import 'package:sure_mobile/services/custom_proxy_headers_service.dart';
 
 void main() {
   tearDown(() {
@@ -15,6 +17,30 @@ void main() {
     ApiConfig.clearApiKeyAuth();
     ApiConfig.setBaseUrl(ApiConfig.defaultBaseUrl);
     ApiConfig.setCustomProxyHeaders([]);
+  });
+
+  test('initialization loads proxy headers only for the active backend',
+      () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final service = CustomProxyHeadersService.instance;
+    await service.saveHeaders([
+      CustomProxyHeader(name: 'X-Prod', value: 'prod'),
+    ], backendUrl: ApiConfig.productionBaseUrl);
+    await service.saveHeaders([
+      CustomProxyHeader(name: 'X-Staging', value: 'staging'),
+    ], backendUrl: ApiConfig.stagingBaseUrl);
+
+    await ApiConfig.initialize();
+    expect(ApiConfig.baseUrl, ApiConfig.productionBaseUrl);
+    expect(ApiConfig.customProxyHeaderMap, {'X-Prod': 'prod'});
+
+    SharedPreferences.setMockInitialValues({
+      'backend_url': ApiConfig.stagingBaseUrl,
+    });
+    await ApiConfig.initialize();
+    expect(ApiConfig.baseUrl, ApiConfig.stagingBaseUrl);
+    expect(ApiConfig.customProxyHeaderMap, {'X-Staging': 'staging'});
+    expect(ApiConfig.jsonHeaders()['X-Sure-Client'], 'flutter_android');
   });
 
   test('adds custom proxy headers to token auth headers', () {

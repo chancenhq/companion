@@ -29,6 +29,12 @@ class PasswordResetsController < ApplicationController
     @user = User.new
   end
 
+  def mobile_redirect
+    @token = params[:token].to_s
+    @deep_link = "sureapp://password-reset?token=#{ERB::Util.url_encode(@token)}"
+    render layout: false
+  end
+
   def update
     # Security: Block password setting for SSO-only users.
     # Defense-in-depth: even if they somehow get a reset token, block the update.
@@ -58,11 +64,10 @@ class PasswordResetsController < ApplicationController
       ActiveRecord::Base.transaction do
         next false unless @user.update(password_params)
 
+        @user.revoke_all_access!
+        @user.verify_after_password_reset!
+
         SecurityAuditLog.log_password_changed!(user: @user, request: request)
-        # The user is signed out on this path, so every session goes
-        # (CWE-613). User#revoke_oauth_access has already revoked every OAuth
-        # token (mobile app included) as part of the update.
-        @user.sessions.destroy_all
 
         true
       end

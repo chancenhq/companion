@@ -159,6 +159,12 @@ class Family < ApplicationRecord
   validates :date_format, inclusion: { in: DATE_FORMATS.map(&:last) }
   validates :month_start_day, inclusion: { in: 1..28 }
   validates :moniker, inclusion: { in: MONIKERS }
+  # The Chancen country a household belongs to. Nullable: self-hosted single
+  # tenants and the signup bootstrap family can be country-less. Requiredness is
+  # enforced where it matters, by Invitation#family_has_country.
+  validates :chancen_country_code, inclusion: { in: ->(_) { ChancenCountry.codes } }, allow_nil: true
+  normalizes :chancen_country_code, with: ->(code) { code.to_s.strip.upcase.presence }
+
   validates :default_account_sharing, inclusion: { in: SHARING_DEFAULTS }
   validates :personal_budgets, inclusion: { in: [ true, false ] }
   validates :household_budget_enabled, inclusion: { in: [ true, false ] }
@@ -183,6 +189,11 @@ class Family < ApplicationRecord
 
   def primary_currency_code
     self.class.normalize_currency_code(currency) || "USD"
+  end
+
+  # The ChancenCountry this household is bound to, or nil when unset.
+  def chancen_country
+    ChancenCountry.find(chancen_country_code)
   end
 
   def default_currency_for_country

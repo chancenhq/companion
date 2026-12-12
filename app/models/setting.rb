@@ -22,6 +22,10 @@ class Setting < RailsSettings::Base
   field :anthropic_base_url, type: :string, default: ENV["ANTHROPIC_BASE_URL"]
   field :llm_provider, type: :string, default: ENV.fetch("LLM_PROVIDER", "openai")
 
+  # Public write-only project token used by the mobile analytics client.
+  field :posthog_public_key, type: :string, default: ENV["POSTHOG_KEY"].presence
+  field :posthog_host, type: :string, default: ENV["POSTHOG_HOST"].presence || "https://us.i.posthog.com"
+
   # Jev (TypeSafe), a decision model, not an LLM: TypeSafe's own endpoint or a
   # TypeSafe-style server at …/v1/systemone (Ai::LegacyEnvConfig::Jev).
   # Deliberately no OPENROUTER_API_KEY fallback: an operator holding that key
@@ -61,6 +65,22 @@ class Setting < RailsSettings::Base
   field :external_assistant_token, type: :string
   field :external_assistant_model, type: :string
   field :external_assistant_agent_id, type: :string
+
+  # Metabase student data (Chancen ISA warehouse)
+  field :metabase_url,                 type: :string, default: ENV["METABASE_URL"]
+  field :metabase_api_key,             type: :string, default: ENV["METABASE_API_KEY"]
+  field :metabase_student_question_id, type: :string, default: ENV["METABASE_STUDENT_QUESTION_ID"]
+  field :metabase_transactions_question_id, type: :string, default: ENV["METABASE_TRANSACTIONS_QUESTION_ID"]
+  field :metabase_email_param,         type: :string, default: ENV.fetch("METABASE_EMAIL_PARAM", "email")
+
+  # Chancen Companion contact links. Environment values take precedence in
+  # the settings UI; these defaults keep the public app-config endpoint useful
+  # for environment-managed deployments too.
+  field :whatsapp_group_url_ke, type: :string, default: ENV["WHATSAPP_GROUP_URL_KE"]
+  field :whatsapp_group_url_rw, type: :string, default: ENV["WHATSAPP_GROUP_URL_RW"]
+  field :whatsapp_group_url_za, type: :string, default: ENV["WHATSAPP_GROUP_URL_ZA"]
+  field :whatsapp_group_url_gh, type: :string, default: ENV["WHATSAPP_GROUP_URL_GH"]
+
   field :brand_fetch_client_id, type: :string, default: ENV["BRAND_FETCH_CLIENT_ID"]
   field :brand_fetch_high_res_logos, type: :boolean, default: ENV.fetch("BRAND_FETCH_HIGH_RES_LOGOS", "false") == "true"
 

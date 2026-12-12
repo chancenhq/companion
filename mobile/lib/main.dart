@@ -1,7 +1,9 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import 'package:posthog_flutter/posthog_flutter.dart';
 import 'package:provider/provider.dart';
+import 'providers/app_config_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/accounts_provider.dart';
 import 'providers/categories_provider.dart';
@@ -10,13 +12,19 @@ import 'providers/tags_provider.dart';
 import 'providers/transactions_provider.dart';
 import 'providers/transaction_splits_provider.dart';
 import 'providers/chat_provider.dart';
+import 'providers/my_account_provider.dart';
+import 'providers/isa_transactions_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/privacy_provider.dart';
 import 'screens/backend_config_screen.dart';
+import 'screens/country_selection_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/biometric_lock_screen.dart';
 import 'screens/main_navigation_screen.dart';
+import 'screens/onboarding_screen.dart';
+import 'screens/reset_password_screen.dart';
 import 'screens/sso_onboarding_screen.dart';
+import 'services/analytics_service.dart';
 import 'services/api_config.dart';
 import 'services/connectivity_service.dart';
 import 'services/log_service.dart';
@@ -26,12 +34,89 @@ import 'theme/sure_theme.dart';
 import 'l10n/app_localizations.dart';
 import 'package:upgrader/upgrader.dart';
 
+/// Chancen brand green. Layered over companion-new's SureTheme so the design
+/// system stays intact but the brand/accent reads as Chancen on mobile.
+const Color _chancenGreen = Color(0xFF62A446);
+
+/// Re-skins a SureTheme [ThemeData] with the Chancen green brand: primary
+/// accent (send button, switches, progress), the FAB, and primary buttons.
+/// In dark mode it also applies Chancen's "darker than black" surfaces so the
+/// theme reads as near-pure black (companion's original dark look) with no
+/// green surface tint. Disabled states fall back to Material defaults.
+ThemeData _chancenBranded(ThemeData base) {
+  WidgetStateProperty<Color?> brandUnlessDisabled(Color color) {
+    return WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled) ? null : color,
+    );
+  }
+
+  final isDark = base.brightness == Brightness.dark;
+
+  var scheme = base.colorScheme.copyWith(
+    primary: _chancenGreen,
+    onPrimary: Colors.white,
+    // Material 3 tints elevated surfaces with `primary`; a green primary
+    // otherwise leaves a green cast on dark surfaces. Keep surfaces flat.
+    surfaceTint: Colors.transparent,
+  );
+
+  if (isDark) {
+    // Chancen "darker than black" dark surfaces (commit #13 / #25).
+    scheme = scheme.copyWith(
+      surface: const Color(0xFF030303),
+      surfaceContainerLowest: const Color(0xFF000000),
+      surfaceContainerLow: const Color(0xFF030303),
+      surfaceContainer: const Color(0xFF070707),
+      surfaceContainerHigh: const Color(0xFF0A0A0A),
+      surfaceContainerHighest: const Color(0xFF0E0E0E),
+      onSurface: const Color(0xFFF0F0F0),
+      onSurfaceVariant: const Color(0xFFC0C0C0),
+    );
+  }
+
+  var themed = base.copyWith(
+    colorScheme: scheme,
+    floatingActionButtonTheme: base.floatingActionButtonTheme.copyWith(
+      backgroundColor: _chancenGreen,
+      foregroundColor: Colors.white,
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: (base.elevatedButtonTheme.style ?? const ButtonStyle()).copyWith(
+        backgroundColor: brandUnlessDisabled(_chancenGreen),
+        foregroundColor: brandUnlessDisabled(Colors.white),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: (base.filledButtonTheme.style ?? const ButtonStyle()).copyWith(
+        backgroundColor: brandUnlessDisabled(_chancenGreen),
+        foregroundColor: brandUnlessDisabled(Colors.white),
+      ),
+    ),
+  );
+
+  if (isDark) {
+    // SureTheme pins these to its dark grey; black them out to match companion.
+    themed = themed.copyWith(
+      scaffoldBackgroundColor: const Color(0xFF030303),
+      appBarTheme: themed.appBarTheme.copyWith(
+        backgroundColor: const Color(0xFF030303),
+      ),
+      cardTheme: themed.cardTheme.copyWith(color: const Color(0xFF070707)),
+      inputDecorationTheme: themed.inputDecorationTheme.copyWith(
+        fillColor: const Color(0xFF0A0A0A),
+      ),
+    );
+  }
+
+  return themed;
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ApiConfig.initialize();
 
   // Add initial log entry
-  LogService.instance.info('App', 'Sure app starting...');
+  LogService.instance.info('App', 'Chancen Companion starting...');
 
   // Read the privacy preference before the first frame so money values are
   // never briefly rendered unmasked for a user who enabled "Hide amounts".
@@ -65,8 +150,11 @@ class SureApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => LogService.instance),
         ChangeNotifierProvider(create: (_) => ConnectivityService()),
+        ChangeNotifierProvider(create: (_) => AppConfigProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
+        ChangeNotifierProvider(create: (_) => MyAccountProvider()),
+        ChangeNotifierProvider(create: (_) => IsaTransactionsProvider()),
         ChangeNotifierProvider(create: (_) => CategoriesProvider()),
         ChangeNotifierProvider(create: (_) => MerchantsProvider()),
         ChangeNotifierProvider(create: (_) => TagsProvider()),
@@ -115,9 +203,12 @@ class SureApp extends StatelessWidget {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           debugShowCheckedModeBanner: false,
-          navigatorObservers: TelemetryService.instance.navigatorObservers,
-          theme: SureTheme.light,
-          darkTheme: SureTheme.dark,
+          navigatorObservers: [
+            ...TelemetryService.instance.navigatorObservers,
+            PosthogObserver(),
+          ],
+          theme: _chancenBranded(SureTheme.light),
+          darkTheme: _chancenBranded(SureTheme.dark),
           themeMode: themeProvider.themeMode,
           routes: {
             '/config': (context) => const BackendConfigScreen(),
@@ -142,6 +233,11 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
   bool _isCheckingConfig = true;
   bool _hasBackendUrl = false;
   bool _isLocked = false;
+  // The initial-link and stream paths can both deliver the same reset URI;
+  // track the last token opened so the screen is only pushed once per token.
+  String? _handledResetToken;
+  bool _onboardingComplete = true; // assume complete until checked (no flash)
+  String? _lastScreenName;
   late final AppLinks _appLinks;
   StreamSubscription<Uri>? _linkSubscription;
 
@@ -156,7 +252,9 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _checkBackendConfig();
+    _checkOnboarding();
     _initDeepLinks();
+    Provider.of<AppConfigProvider>(context, listen: false).load();
   }
 
   @override
@@ -170,8 +268,9 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
       _markLockedIfEnabled();
-    } else if (state == AppLifecycleState.resumed && _isLocked) {
-      // Lock screen is already showing via build(); biometric auto-triggers there.
+    } else if (state == AppLifecycleState.resumed) {
+      if (_hasBackendUrl) _refreshAppConfig();
+      // If set, the lock screen is already showing and biometric auto-triggers there.
     }
   }
 
@@ -203,7 +302,7 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
         TelemetryService.instance.addBreadcrumb(
           'deep_links',
           'initial_link_received',
-          data: {'recognized': _isSsoCallback(uri)},
+          data: {'recognized': _isSsoCallback(uri) || _isPasswordReset(uri)},
         );
         _handleDeepLink(uri);
       }
@@ -238,20 +337,43 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
 
   void _handleDeepLink(Uri uri) {
     final isSsoCallback = _isSsoCallback(uri);
+    final isPasswordReset = _isPasswordReset(uri);
     TelemetryService.instance.addBreadcrumb(
       'deep_links',
       'link_received',
-      data: {'recognized': isSsoCallback},
+      data: {'recognized': isSsoCallback || isPasswordReset},
     );
 
     if (isSsoCallback) {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       authProvider.handleSsoCallback(uri);
+      return;
+    }
+
+    if (isPasswordReset) {
+      _handlePasswordResetLink(uri);
     }
   }
 
   bool _isSsoCallback(Uri uri) =>
       uri.scheme == 'sureapp' && uri.host == 'oauth';
+
+  bool _isPasswordReset(Uri uri) =>
+      uri.scheme == 'sureapp' && uri.host == 'password-reset';
+
+  // Opens the reset form from a password-reset deep link. The token is never
+  // logged. ResetPasswordScreen pops back to the first route once the password
+  // is changed, returning the user to login/home.
+  void _handlePasswordResetLink(Uri uri) {
+    final token = uri.queryParameters['token']?.trim();
+    if (token == null || token.isEmpty) return;
+    if (_handledResetToken == token) return;
+    _handledResetToken = token;
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => ResetPasswordScreen(token: token)),
+    );
+  }
 
   Future<void> _checkBackendConfig() async {
     final hasUrl = await TelemetryService.instance.traceAsync(
@@ -269,12 +391,39 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
         _hasBackendUrl = hasUrl;
         _isCheckingConfig = false;
       });
+      if (hasUrl) _refreshAppConfig();
     }
+  }
+
+  Future<void> _checkOnboarding() async {
+    // The country now lives on the server; drop the old on-device guess.
+    await PreferencesService.instance.clearLegacyUserCountry();
+    final complete = await PreferencesService.instance.getOnboardingComplete();
+    if (mounted) {
+      setState(() => _onboardingComplete = complete);
+    }
+  }
+
+  void _onOnboardingComplete() {
+    setState(() => _onboardingComplete = true);
   }
 
   void _onBackendConfigSaved() {
     setState(() {
       _hasBackendUrl = true;
+    });
+    _refreshAppConfig();
+  }
+
+  void _refreshAppConfig() {
+    unawaited(Provider.of<AppConfigProvider>(context, listen: false).load());
+  }
+
+  void _trackScreenIfChanged(String name) {
+    if (_lastScreenName == name) return;
+    _lastScreenName = name;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AnalyticsService.instance.screen(name);
     });
   }
 
@@ -305,7 +454,37 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
           );
         }
 
+        // SSO callbacks must win over everything — including first-launch
+        // onboarding — so the deep link is never dropped from the widget tree.
+        if (authProvider.ssoOnboardingPending) {
+          _trackScreenIfChanged('sso_onboarding');
+          return const SsoOnboardingScreen();
+        }
+
+        // Onboarding (country select + consent) must complete before the app
+        // is accessible, even when the user signed up on page 1 of the flow.
+        if (!_onboardingComplete) {
+          _trackScreenIfChanged('onboarding');
+          return OnboardingScreen(
+            onComplete: _onOnboardingComplete,
+            initialPage: authProvider.isAuthenticated ? 2 : 0,
+          );
+        }
+
         if (authProvider.isAuthenticated) {
+          // Members accept the privacy/terms for their country once.
+          if (authProvider.countryConfirmationRequired) {
+            _trackScreenIfChanged('country_selection');
+            return const CountrySelectionScreen();
+          }
+
+          // SSO users must set a password before they can be locked out.
+          if (authProvider.user?.hasPassword == false) {
+            _trackScreenIfChanged('sso_set_password');
+            return const SsoOnboardingScreen(passwordOnlyMode: true);
+          }
+
+          // MainNavigationScreen tracks its own tab screens.
           return Stack(
             children: [
               UpgradeAlert(
@@ -329,10 +508,7 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
           });
         }
 
-        if (authProvider.ssoOnboardingPending) {
-          return const SsoOnboardingScreen();
-        }
-
+        _trackScreenIfChanged('login');
         return const LoginScreen();
       },
     );
@@ -345,7 +521,7 @@ class _SureUpgraderMessages extends UpgraderMessages {
 
   @override
   String get body =>
-      '{{appName}} {{currentAppStoreVersion}} is now available — '
+      '{{appName}} {{currentAppStoreVersion}} is now available â€” '
       'you have {{currentInstalledVersion}}.\n\n'
       "What's new? Check the store for release notes.";
 
